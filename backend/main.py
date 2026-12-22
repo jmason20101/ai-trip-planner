@@ -59,11 +59,60 @@ class TripRequest(BaseModel):
     budget: Optional[str] = None
     interests: Optional[str] = None
     travel_style: Optional[str] = None
+    travel_mode: Optional[str] = "leisure"
+    # Leisure-mode fields
+    pace: Optional[str] = None
+    companions: Optional[str] = None
+    # Business-mode fields
+    meeting_location: Optional[str] = None
+    work_schedule: Optional[str] = None
+    business_needs: Optional[str] = None
     # Optional fields for enhanced session tracking and observability
     user_input: Optional[str] = None
     session_id: Optional[str] = None
     user_id: Optional[str] = None
     turn_index: Optional[int] = None
+
+
+def _normalize_travel_mode(value: Optional[str]) -> str:
+    mode = (value or "leisure").strip().lower()
+    if mode in {"business", "business_travel", "work", "on", "true", "1"}:
+        return "business"
+    return "leisure"
+
+
+def _mode_brief(req: Dict[str, Any]) -> str:
+    """Shared planning context derived from the active travel mode."""
+    mode = _normalize_travel_mode(req.get("travel_mode"))
+    if mode == "business":
+        meeting = (req.get("meeting_location") or "not specified").strip()
+        schedule = (req.get("work_schedule") or "standard business hours").strip()
+        needs = (req.get("business_needs") or "reliable wifi, efficient transit, expense-friendly meals").strip()
+        return (
+            f"Travel mode: business. Meeting/office location: {meeting}. "
+            f"Work schedule: {schedule}. Business needs: {needs}."
+        )
+    interests = (req.get("interests") or "local culture").strip()
+    pace = (req.get("pace") or "balanced").strip()
+    companions = (req.get("companions") or "unspecified").strip()
+    return (
+        f"Travel mode: leisure. Interests: {interests}. "
+        f"Pace: {pace}. Companions: {companions}."
+    )
+
+
+def _effective_interests(req: Dict[str, Any]) -> str:
+    mode = _normalize_travel_mode(req.get("travel_mode"))
+    if mode == "business":
+        needs = (req.get("business_needs") or "").strip()
+        meeting = (req.get("meeting_location") or "").strip()
+        bits = ["business travel", "meetings", "wifi", "efficient transit"]
+        if meeting:
+            bits.append(meeting)
+        if needs:
+            bits.append(needs)
+        return ", ".join(bits)
+    return (req.get("interests") or "local culture").strip()
 
 
 class TripResponse(BaseModel):
@@ -521,12 +570,14 @@ class TripState(TypedDict):
 def research_agent(state: TripState) -> TripState:
     req = state["trip_request"]
     destination = req["destination"]
+    mode_brief = _mode_brief(req)
     prompt_t = (
         "You are a research assistant.\n"
         "Gather essential information about {destination}.\n"
+        "{mode_brief}\n"
         "Use tools to get weather, visa, and essential info, then summarize."
     )
-    vars_ = {"destination": destination}
+    vars_ = {"destination": destination, "mode_brief": mode_brief}
     
     messages = [SystemMessage(content=prompt_t.format(**vars_))]
     tools = [essential_info, weather_brief, visa_brief]
@@ -559,11 +610,14 @@ def research_agent(state: TripState) -> TripState:
         messages.append(res)
         messages.extend(tool_results)
         
-        synthesis_prompt = "Based on the above information, provide a comprehensive summary for the traveler."
+        synthesis_prompt = (
+            "Based on the above information, provide a comprehensive summary for the traveler. "
+            f"{mode_brief}"
+        )
         messages.append(SystemMessage(content=synthesis_prompt))
         
         # Instrument synthesis LLM call with its own prompt template
-        synthesis_vars = {"destination": destination, "context": "tool_results"}
+        synthesis_vars = {"destination": destination, "context": "tool_results", "mode_brief": mode_brief}
         with using_prompt_template(template=synthesis_prompt, variables=synthesis_vars, version="v1-synthesis"):
             final_res = llm.invoke(messages)
         out = final_res.content
@@ -577,12 +631,14 @@ def budget_agent(state: TripState) -> TripState:
     req = state["trip_request"]
     destination, duration = req["destination"], req["duration"]
     budget = req.get("budget", "moderate")
+    mode_brief = _mode_brief(req)
     prompt_t = (
         "You are a budget analyst.\n"
         "Analyze costs for {destination} over {duration} with budget: {budget}.\n"
+        "{mode_brief}\n"
         "Use tools to get pricing information, then provide a detailed breakdown."
     )
-    vars_ = {"destination": destination, "duration": duration, "budget": budget}
+    vars_ = {"destination": destination, "duration": duration, "budget": budget, "mode_brief": mode_brief}
     
     messages = [SystemMessage(content=prompt_t.format(**vars_))]
     tools = [budget_basics, attraction_prices]
@@ -612,11 +668,19 @@ def budget_agent(state: TripState) -> TripState:
         messages.append(res)
         messages.extend(tr["messages"])
         
-        synthesis_prompt = f"Create a detailed budget breakdown for {duration} in {destination} with a {budget} budget."
+        synthesis_prompt = (
+            f"Create a detailed budget breakdown for {duration} in {destination} "
+            f"with a {budget} budget. {mode_brief}"
+        )
         messages.append(SystemMessage(content=synthesis_prompt))
         
         # Instrument synthesis LLM call
-        synthesis_vars = {"duration": duration, "destination": destination, "budget": budget}
+        synthesis_vars = {
+            "duration": duration,
+            "destination": destination,
+            "budget": budget,
+            "mode_brief": mode_brief,
+        }
         with using_prompt_template(template=synthesis_prompt, variables=synthesis_vars, version="v1-synthesis"):
             final_res = llm.invoke(messages)
         out = final_res.content
@@ -629,8 +693,10 @@ def budget_agent(state: TripState) -> TripState:
 def local_agent(state: TripState) -> TripState:
     req = state["trip_request"]
     destination = req["destination"]
-    interests = req.get("interests", "local culture")
-    travel_style = req.get("travel_style", "standard")
+    travel_mode = _normalize_travel_mode(req.get("travel_mode"))
+    interests = _effective_interests(req)
+    travel_style = req.get("travel_style") or travel_mode
+    mode_brief = _mode_brief(req)
     
     # RAG: Retrieve curated local guides if enabled
     context_lines = []
@@ -650,7 +716,7 @@ def local_agent(state: TripState) -> TripState:
     prompt_t = (
         "You are a local guide.\n"
         "Find authentic experiences in {destination} for someone interested in: {interests}.\n"
-        "Travel style: {travel_style}. Use tools to gather local insights.\n"
+        "Travel style: {travel_style}. {mode_brief} Use tools to gather local insights.\n"
     )
     
     # Add retrieved context to prompt if available
@@ -661,6 +727,7 @@ def local_agent(state: TripState) -> TripState:
         "destination": destination,
         "interests": interests,
         "travel_style": travel_style,
+        "mode_brief": mode_brief,
         "context": context_text if context_text else "No curated context available.",
     }
     
@@ -694,7 +761,10 @@ def local_agent(state: TripState) -> TripState:
         messages.append(res)
         messages.extend(tr["messages"])
         
-        synthesis_prompt = f"Create a curated list of authentic experiences for someone interested in {interests} with a {travel_style} approach."
+        synthesis_prompt = (
+            f"Create a curated list of authentic experiences for someone interested in {interests} "
+            f"with a {travel_style} approach. {mode_brief}"
+        )
         messages.append(SystemMessage(content=synthesis_prompt))
         
         # Instrument synthesis LLM call
@@ -712,11 +782,27 @@ def itinerary_agent(state: TripState) -> TripState:
     req = state["trip_request"]
     destination = req["destination"]
     duration = req["duration"]
-    travel_style = req.get("travel_style", "standard")
+    travel_mode = _normalize_travel_mode(req.get("travel_mode"))
+    travel_style = req.get("travel_style") or travel_mode
+    mode_brief = _mode_brief(req)
     user_input = (req.get("user_input") or "").strip()
     
+    if travel_mode == "business":
+        itinerary_guidance = (
+            "Build a business-travel itinerary: protect meeting/work blocks, keep transfers efficient, "
+            "prefer reliable wifi and convenient lodging, include receipt-friendly meals, and leave "
+            "optional after-hours downtime."
+        )
+    else:
+        itinerary_guidance = (
+            "Build a leisure itinerary: balance sightseeing, food, rest, and local experiences "
+            "around the traveler's interests, pace, and companions."
+        )
+
     prompt_parts = [
         "Create a {duration} itinerary for {destination} ({travel_style}).",
+        "{mode_brief}",
+        "{itinerary_guidance}",
         "",
         "Inputs:",
         "Research: {research}",
@@ -731,6 +817,8 @@ def itinerary_agent(state: TripState) -> TripState:
         "duration": duration,
         "destination": destination,
         "travel_style": travel_style,
+        "mode_brief": mode_brief,
+        "itinerary_guidance": itinerary_guidance,
         "research": (state.get("research") or "")[:400],
         "budget": (state.get("budget") or "")[:400],
         "local": (state.get("local") or "")[:400],

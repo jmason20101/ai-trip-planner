@@ -31,10 +31,10 @@
       </div>
       <div class="relative grid gap-6 p-8 md:grid-cols-3 md:p-12">
         <div class="md:col-span-2">
-          <h1 class="text-white text-4xl md:text-5xl font-semibold tracking-tight leading-tight">
+          <h1 id="heroTitle" class="text-white text-4xl md:text-5xl font-semibold tracking-tight leading-tight">
             Plan Your Perfect Trip
           </h1>
-          <p class="mt-3 text-indigo-100/90 text-base md:text-lg">
+          <p id="heroCopy" class="mt-3 text-indigo-100/90 text-base md:text-lg">
             Discover destinations, craft smart budgets, and get a personalized day-by-day itinerary in seconds.
           </p>
           <div class="mt-6 flex flex-wrap items-center gap-3">
@@ -105,8 +105,8 @@
             <i data-lucide="map-pin" class="h-5 w-5"></i>
           </span>
           <div>
-            <div class="font-semibold tracking-tight">Local</div>
-            <p class="text-sm text-neutral-600">Authentic finds & hidden gems.</p>
+            <div class="font-semibold tracking-tight" id="localCardTitle">Local</div>
+            <p class="text-sm text-neutral-600" id="localCardCopy">Authentic finds & hidden gems.</p>
           </div>
         </div>
       </div>
@@ -119,9 +119,22 @@
       <!-- Form -->
       <section class="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
         <h2 class="text-2xl font-semibold tracking-tight">Plan Your Trip</h2>
-        <p class="mt-1 text-sm text-neutral-600">Enter a destination, number of days, budget, and interests.</p>
+        <p id="formHint" class="mt-1 text-sm text-neutral-600">Enter a destination, number of days, budget, and interests.</p>
 
         <form id="plannerForm" class="mt-6 space-y-4" autocomplete="off">
+          <!-- Travel mode toggle -->
+          <div class="flex items-center justify-between gap-4 rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 py-3">
+            <div>
+              <div class="text-sm font-medium text-neutral-800">Business Travel Mode</div>
+              <p id="modeHint" class="text-xs text-neutral-500">Off: leisure travel options</p>
+            </div>
+            <button id="businessModeToggle" type="button" role="switch" aria-checked="false"
+                    class="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full bg-neutral-300 transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-300">
+              <span id="businessModeThumb" class="inline-block h-5 w-5 translate-x-1 rounded-full bg-white shadow transition-transform"></span>
+            </button>
+            <input id="travelMode" type="hidden" value="leisure" />
+          </div>
+
           <!-- Destination -->
           <div>
             <label for="destination" class="block text-sm font-medium text-neutral-800">Destination</label>
@@ -180,15 +193,67 @@
             </div>
           </div>
 
-          <!-- Interests -->
-          <div>
-            <label for="interests" class="block text-sm font-medium text-neutral-800">Interests</label>
-            <div class="mt-2 relative">
-              <input id="interests" type="text" placeholder="e.g., food, culture, museums, nightlife"
-                     class="w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-neutral-900 placeholder-neutral-400 shadow-sm outline-none ring-0 focus:border-neutral-400 focus:ring-2 focus:ring-neutral-200" />
-              <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400">
-                <i data-lucide="sparkles" class="h-4.5 w-4.5"></i>
-              </span>
+          <!-- Leisure options -->
+          <div id="leisureFields" class="space-y-4">
+            <div>
+              <label for="interests" class="block text-sm font-medium text-neutral-800">Interests</label>
+              <div class="mt-2 relative">
+                <input id="interests" type="text" placeholder="e.g., food, culture, museums, nightlife"
+                       class="w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-neutral-900 placeholder-neutral-400 shadow-sm outline-none ring-0 focus:border-neutral-400 focus:ring-2 focus:ring-neutral-200" />
+                <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400">
+                  <i data-lucide="sparkles" class="h-4.5 w-4.5"></i>
+                </span>
+              </div>
+            </div>
+            <div>
+              <label for="pace" class="block text-sm font-medium text-neutral-800">Trip pace</label>
+              <select id="pace" class="mt-2 w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-neutral-900 shadow-sm outline-none focus:border-neutral-400 focus:ring-2 focus:ring-neutral-200">
+                <option value="relaxed">Relaxed</option>
+                <option value="balanced" selected>Balanced</option>
+                <option value="packed">Packed</option>
+              </select>
+            </div>
+            <div>
+              <label for="companions" class="block text-sm font-medium text-neutral-800">Traveling with</label>
+              <select id="companions" class="mt-2 w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-neutral-900 shadow-sm outline-none focus:border-neutral-400 focus:ring-2 focus:ring-neutral-200">
+                <option value="solo">Solo</option>
+                <option value="couple" selected>Couple</option>
+                <option value="family">Family</option>
+                <option value="friends">Friends</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Business options -->
+          <div id="businessFields" class="hidden space-y-4">
+            <div>
+              <label for="meetingLocation" class="block text-sm font-medium text-neutral-800">Meeting / office location</label>
+              <div class="mt-2 relative">
+                <input id="meetingLocation" type="text" placeholder="e.g., Shibuya office, Moscone Center"
+                       class="w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-neutral-900 placeholder-neutral-400 shadow-sm outline-none ring-0 focus:border-neutral-400 focus:ring-2 focus:ring-neutral-200" />
+                <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400">
+                  <i data-lucide="briefcase" class="h-4.5 w-4.5"></i>
+                </span>
+              </div>
+            </div>
+            <div>
+              <label for="workSchedule" class="block text-sm font-medium text-neutral-800">Work schedule</label>
+              <select id="workSchedule" class="mt-2 w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-neutral-900 shadow-sm outline-none focus:border-neutral-400 focus:ring-2 focus:ring-neutral-200">
+                <option value="standard business hours" selected>Standard business hours</option>
+                <option value="morning meetings">Morning meetings</option>
+                <option value="afternoon meetings">Afternoon meetings</option>
+                <option value="full conference days">Full conference days</option>
+              </select>
+            </div>
+            <div>
+              <label for="businessNeeds" class="block text-sm font-medium text-neutral-800">Business needs</label>
+              <div class="mt-2 relative">
+                <input id="businessNeeds" type="text" placeholder="e.g., wifi, airport transfer, client dinner"
+                       class="w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-neutral-900 placeholder-neutral-400 shadow-sm outline-none ring-0 focus:border-neutral-400 focus:ring-2 focus:ring-neutral-200" />
+                <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400">
+                  <i data-lucide="laptop" class="h-4.5 w-4.5"></i>
+                </span>
+              </div>
             </div>
           </div>
 
@@ -206,9 +271,9 @@
       <!-- Output -->
       <section class="lg:col-span-2 space-y-6">
         <div id="placeholderCard" class="rounded-xl border border-neutral-200 bg-white p-8 text-center shadow-sm">
-          <h3 class="text-xl md:text-2xl font-semibold tracking-tight">Fill out the form to get your personalized trip plan</h3>
-          <p class="mt-2 text-neutral-600">Enter your details on the left—your itinerary will appear here.</p>
-          <div class="mt-6 grid gap-3 sm:grid-cols-3">
+          <h3 id="placeholderTitle" class="text-xl md:text-2xl font-semibold tracking-tight">Fill out the form to get your personalized trip plan</h3>
+          <p id="placeholderCopy" class="mt-2 text-neutral-600">Enter your details on the left—your itinerary will appear here.</p>
+          <div id="leisurePreview" class="mt-6 grid gap-3 sm:grid-cols-3">
             <div class="rounded-lg border border-neutral-200 p-4">
               <div class="flex items-center gap-2 text-neutral-700">
                 <i data-lucide="sunrise" class="h-4 w-4"></i>
@@ -229,6 +294,29 @@
                 Evenings
               </div>
               <p class="mt-1 text-sm text-neutral-600">Sunsets, shows, speakeasies.</p>
+            </div>
+          </div>
+          <div id="businessPreview" class="mt-6 hidden gap-3 sm:grid-cols-3">
+            <div class="rounded-lg border border-neutral-200 p-4">
+              <div class="flex items-center gap-2 text-neutral-700">
+                <i data-lucide="briefcase" class="h-4 w-4"></i>
+                Meeting blocks
+              </div>
+              <p class="mt-1 text-sm text-neutral-600">Protect work hours and nearby venues.</p>
+            </div>
+            <div class="rounded-lg border border-neutral-200 p-4">
+              <div class="flex items-center gap-2 text-neutral-700">
+                <i data-lucide="laptop" class="h-4 w-4"></i>
+                Work-ready stays
+              </div>
+              <p class="mt-1 text-sm text-neutral-600">Wifi, workspace, and receipt-friendly meals.</p>
+            </div>
+            <div class="rounded-lg border border-neutral-200 p-4">
+              <div class="flex items-center gap-2 text-neutral-700">
+                <i data-lucide="plane" class="h-4 w-4"></i>
+                Efficient transit
+              </div>
+              <p class="mt-1 text-sm text-neutral-600">Airport transfers and tight city hops.</p>
             </div>
           </div>
         </div>
@@ -288,6 +376,59 @@
       }
     });
 
+    // Business / leisure mode toggle. Core fields stay shared.
+    const businessModeToggle = document.getElementById('businessModeToggle');
+    const businessModeThumb = document.getElementById('businessModeThumb');
+    const travelModeInput = document.getElementById('travelMode');
+    const leisureFields = document.getElementById('leisureFields');
+    const businessFields = document.getElementById('businessFields');
+    const leisurePreview = document.getElementById('leisurePreview');
+    const businessPreview = document.getElementById('businessPreview');
+
+    function isBusinessMode() {
+      return travelModeInput.value === 'business';
+    }
+
+    function applyTravelMode(businessOn) {
+      travelModeInput.value = businessOn ? 'business' : 'leisure';
+      businessModeToggle.setAttribute('aria-checked', businessOn ? 'true' : 'false');
+      businessModeToggle.classList.toggle('bg-neutral-900', businessOn);
+      businessModeToggle.classList.toggle('bg-neutral-300', !businessOn);
+      businessModeThumb.classList.toggle('translate-x-6', businessOn);
+      businessModeThumb.classList.toggle('translate-x-1', !businessOn);
+
+      leisureFields.classList.toggle('hidden', businessOn);
+      businessFields.classList.toggle('hidden', !businessOn);
+      leisurePreview.classList.toggle('hidden', businessOn);
+      businessPreview.classList.toggle('hidden', !businessOn);
+      businessPreview.classList.toggle('grid', businessOn);
+
+      document.getElementById('modeHint').textContent = businessOn
+        ? 'On: business travel features'
+        : 'Off: leisure travel options';
+      document.getElementById('formHint').textContent = businessOn
+        ? 'Enter destination, days, and budget, then add meeting and work details.'
+        : 'Enter a destination, number of days, budget, and interests.';
+      document.getElementById('heroTitle').textContent = businessOn
+        ? 'Plan Your Business Trip'
+        : 'Plan Your Perfect Trip';
+      document.getElementById('heroCopy').textContent = businessOn
+        ? 'Keep meetings on track, protect work blocks, and still get a clear day-by-day plan.'
+        : 'Discover destinations, craft smart budgets, and get a personalized day-by-day itinerary in seconds.';
+      document.getElementById('localCardTitle').textContent = businessOn ? 'Work-ready' : 'Local';
+      document.getElementById('localCardCopy').textContent = businessOn
+        ? 'Wifi, venues, and efficient transfers.'
+        : 'Authentic finds & hidden gems.';
+      document.getElementById('placeholderTitle').textContent = businessOn
+        ? 'Fill out the form to get your business trip plan'
+        : 'Fill out the form to get your personalized trip plan';
+      renderIcons();
+    }
+
+    businessModeToggle.addEventListener('click', () => {
+      applyTravelMode(!isBusinessMode());
+    });
+
     // Planner logic (calls backend)
     const form = document.getElementById('plannerForm');
     const results = document.getElementById('results');
@@ -300,7 +441,25 @@
       const durationNum = Math.max(1, Math.min(30, parseInt(document.getElementById('duration').value || '0', 10)));
       const duration = isFinite(durationNum) ? `${durationNum} days` : '3 days';
       const budget = document.getElementById('budgetValue').value || 'moderate';
-      const interests = (document.getElementById('interests').value || '').trim();
+      const travelMode = isBusinessMode() ? 'business' : 'leisure';
+      const payload = {
+        destination,
+        duration,
+        budget,
+        travel_mode: travelMode,
+        travel_style: travelMode
+      };
+
+      if (travelMode === 'business') {
+        payload.meeting_location = (document.getElementById('meetingLocation').value || '').trim();
+        payload.work_schedule = document.getElementById('workSchedule').value || 'standard business hours';
+        payload.business_needs = (document.getElementById('businessNeeds').value || '').trim();
+        payload.interests = payload.business_needs || 'business travel, meetings, wifi';
+      } else {
+        payload.interests = (document.getElementById('interests').value || '').trim();
+        payload.pace = document.getElementById('pace').value || 'balanced';
+        payload.companions = document.getElementById('companions').value || 'couple';
+      }
 
       if (!destination || !durationNum) {
         alert('Please enter a destination and duration.');
@@ -313,7 +472,7 @@
         <div class="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
           <div class="flex items-center gap-3 text-neutral-700">
             <i data-lucide="loader-2" class="h-5 w-5 animate-spin"></i>
-            Planning your itinerary...
+            Planning your ${travelMode === 'business' ? 'business trip' : 'itinerary'}...
           </div>
         </div>
       `;
@@ -323,7 +482,7 @@
         const resp = await fetch('/plan-trip', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ destination, duration, budget, interests })
+          body: JSON.stringify(payload)
         });
 
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -334,7 +493,7 @@
         results.innerHTML = `
           <div class="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
             <div class="mb-3 flex items-center justify-between">
-              <h3 class="text-xl font-semibold tracking-tight">Your Itinerary</h3>
+              <h3 class="text-xl font-semibold tracking-tight">${travelMode === 'business' ? 'Your Business Itinerary' : 'Your Itinerary'}</h3>
               <button id="printBtn" class="inline-flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm hover:bg-neutral-50">
                 <i data-lucide="printer" class="h-4 w-4"></i> Print / PDF
               </button>
